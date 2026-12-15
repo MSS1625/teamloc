@@ -1,0 +1,89 @@
+# TeamLoc — سامانه مدیریت مکان و تیم
+
+این Repository نقطه شروع اجرای محصول است. فاز صفر (تحلیل، معماری و انتخاب فناوری) در سند
+`docs/PHASE0_SUMMARY.md` آمده است. هدف فعلی، رسیدن به یک هسته قابل اجرا و تست‌شده است،
+نه ساخت کامل محصول.
+
+## وضعیت فعلی
+
+- [x] فاز صفر: تحلیل، معماری و انتخاب فناوری
+- [ ] فاز ۱: ADRها و قفل تصمیم‌ها
+- [ ] فاز ۲: مدل داده و API
+- [ ] فاز ۳: Repository و محیط توسعه
+- [ ] فاز ۴: احراز هویت
+
+## پشته فناوری
+
+| لایه | انتخاب | زمان‌بندی |
+|---|---|---|
+| موبایل | Flutter + Dart | MVP |
+| پنل وب | React + TypeScript + Vite | نسخه ۱ |
+| بک‌اند | Django 5.2 LTS + DRF + Channels | MVP |
+| پایگاه داده | PostgreSQL + PostGIS | از فاز ۲ |
+| کش/صف | Valkey | MVP |
+| نقشه | MapLibre + OSM | MVP |
+| تماس صوتی | LiveKit self-host | فاز ۱۰ |
+
+## پیش‌نیازها
+
+- Python 3.12+
+- Git
+- VS Code (پیشنهاد: افزونه‌های Python، Django، Ruff)
+- Windows 10/11
+
+## راه‌اندازی سریع (Windows PowerShell)
+
+```powershell
+cd teamloc
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r backend\requirements\dev.txt
+Copy-Item .env.example .env
+python backend\manage.py migrate
+python backend\manage.py runserver
+```
+
+سپس در مرورگر:
+
+```text
+http://127.0.0.1:8000/api/v1/health/
+```
+
+پاسخ مورد انتظار:
+
+```json
+{"status": "ok", "database": "ok"}
+```
+
+## تست
+
+```powershell
+cd backend
+pytest
+```
+
+## ساختار پروژه
+
+```text
+teamloc/
+  backend/
+    manage.py
+    config/          # تنظیمات و URLهای پروژه
+    apps/
+      platform/      # health، config، feature flag
+  docs/
+    DECISIONS/       # ADRها
+  .github/workflows/ # CI
+```
+
+## قرارداد Git
+
+- شاخه‌ها: `main`، `develop`، `feature/*`، `release/*`، `hotfix/*`
+- Commit: Conventional Commits (مثلاً `feat(auth): add login endpoint`)
+- هیچ secret، رمز یا توکن در Git قرار نمی‌گیرد.
+
+## گام بعدی
+
+1. این پوشه را به یک Repository جدید در GitHub وصل کنید.
+2. ADRهای `docs/DECISIONS` را بخوانید.
+3. فاز ۲ را شروع کنیم: مدل داده و طراحی API.
