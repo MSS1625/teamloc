@@ -29,12 +29,36 @@ Health check:
 GET http://127.0.0.1:8000/api/v1/health/
 ```
 
+## داده نمونه
+
+```powershell
+python backend\manage.py seed_demo
+```
+
+ورود: `09121234567` با رمز `demo1234` (مدیر کل سامانه). با `--reset` داده قبلی پاک و از نو
+ساخته می‌شود.
+
 ## تست
 
 ```powershell
 cd backend
 pytest
 ```
+
+تست‌ها روی SQLite در حافظه اجرا می‌شوند و به پایگاه داده واقعی دست نمی‌زنند.
+
+## اجرای هم‌زمان پنل وب و API
+
+```powershell
+# ترمینال ۱
+python backend\manage.py runserver
+# ترمینال ۲
+cd web
+npm run dev
+```
+
+مبدأ `http://localhost:5173` در `CORS_ALLOWED_ORIGINS` باز است. مستند مسیرها در
+`docs/API.md` و schema در `/api/schema/` است.
 
 ## قواعد کد
 

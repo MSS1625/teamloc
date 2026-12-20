@@ -6,4 +6,5 @@ app_name = "platform"
 
 urlpatterns = [
     path("health/", views.health, name="health"),
+    path("dashboard/", views.DashboardView.as_view(), name="dashboard"),
 ]

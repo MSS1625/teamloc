@@ -6,6 +6,7 @@ Phase 2 switches to PostgreSQL + PostGIS before location models are added.
 from pathlib import Path
 import os
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -32,11 +33,22 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
+    "rest_framework.authtoken",
+    "drf_spectacular",
+    "corsheaders",
+    "apps.accounts",
+    "apps.groups",
+    "apps.access",
+    "apps.locations",
+    "apps.reports",
+    "apps.audit",
     "apps.platform",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -69,22 +81,66 @@ _database_url = os.environ.get(
     f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
 )
 
-if _database_url.startswith("sqlite:///"):
-    _db_path = _database_url.replace("sqlite:///", "", 1)
-    if not _db_path:
-        _db_path = str(BASE_DIR / "db.sqlite3")
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": _db_path,
+
+def _database_config(url: str) -> dict:
+    """Parse sqlite:/// and postgres:// URLs without an extra dependency."""
+    if url.startswith("sqlite:///"):
+        path = url.replace("sqlite:///", "", 1) or str(BASE_DIR / "db.sqlite3")
+        return {"ENGINE": "django.db.backends.sqlite3", "NAME": path}
+    if url.startswith(("postgres://", "postgresql://")):
+        from urllib.parse import urlparse
+
+        parsed = urlparse(url)
+        return {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": parsed.path.lstrip("/"),
+            "USER": parsed.username or "",
+            "PASSWORD": parsed.password or "",
+            "HOST": parsed.hostname or "",
+            "PORT": str(parsed.port or 5432),
         }
-    }
-else:
-    # Phase 2 will add PostgreSQL + PostGIS via dj-database-url.
     raise ImproperlyConfigured(
-        "Only sqlite:/// is supported in this scaffold. "
-        "PostgreSQL/PostGIS configuration is added in Phase 2."
+        "DJANGO_DATABASE_URL must start with sqlite:/// or postgres://"
     )
+
+
+DATABASES = {"default": _database_config(_database_url)}
+
+AUTH_USER_MODEL = "accounts.User"
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 50,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "300/min"},
+    "TEST_REQUEST_DEFAULT_FORMAT": "json",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "TeamLoc API",
+    "DESCRIPTION": "API سامانه مدیریت مکان و تیم",
+    "VERSION": "0.2.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}
+
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "DJANGO_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
