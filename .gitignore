@@ -44,3 +44,10 @@ Thumbs.db
 *.pem
 *.key
 *.crt
+
+# build artifacts
+web/dist/
+web/tsconfig.tsbuildinfo
+
+# local deploy stage
+.zcode-site/
