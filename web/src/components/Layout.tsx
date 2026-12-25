@@ -78,7 +78,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
 
 export function Layout({ children }: { children: ReactNode }) {
   const path = useRoute()
-  const { user, reports, logout, members, toast } = useApp()
+  const { user, reports, logout, members, toast, mode, loading, loadError } = useApp()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [notifOpen, setNotifOpen] = useState(false)
@@ -163,10 +163,18 @@ export function Layout({ children }: { children: ReactNode }) {
 
         <div className="sidebar__foot">
           <div className="sidebar__status">
-            <span className="pulse" />
+            <span className={`pulse ${mode === 'live' && !loadError ? '' : 'pulse--muted'}`} />
             <div>
-              <strong>سامانه فعال</strong>
-              <em>تأخیر ارسال ۳٫۸ ثانیه</em>
+              <strong>{mode === 'live' ? 'متصل به API' : 'حالت نمایشی'}</strong>
+              <em>
+                {mode === 'live'
+                  ? loadError
+                    ? 'ارتباط برقرار نشد'
+                    : loading
+                      ? 'در حال به‌روزرسانی…'
+                      : 'داده‌های زنده'
+                  : 'داده‌های نمونه'}
+              </em>
             </div>
           </div>
           {user && (
@@ -194,6 +202,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {mobileNav && <div className="sidebar-scrim" onClick={() => setMobileNav(false)} />}
 
       <div className="main">
+        {loading && <div className="loading-bar" aria-hidden="true" />}
         <header className="topbar">
           <button className="iconbtn topbar__burger" onClick={() => setMobileNav(true)} aria-label="منو">
             <Icon name="menu" size={20} />

@@ -60,6 +60,12 @@ export default function Reports() {
   const [groupFilter, setGroupFilter] = useState<string>('all')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
+  const { refreshReport } = useApp()
+
+  const openReport = (id: string) => {
+    setOpenId(id)
+    void refreshReport(id)
+  }
   const [createOpen, setCreateOpen] = useState(false)
   const [view, setView] = useState<'kanban' | 'list'>('kanban')
 
@@ -175,7 +181,7 @@ export default function Reports() {
                 </header>
                 <div className="kanban__body">
                   {items.map((r) => (
-                    <ReportCard key={r.id} report={r} onOpen={() => setOpenId(r.id)} />
+                    <ReportCard key={r.id} report={r} onOpen={() => openReport(r.id)} />
                   ))}
                   {items.length === 0 && <div className="kanban__empty">موردی نیست</div>}
                 </div>
@@ -201,7 +207,7 @@ export default function Reports() {
               </thead>
               <tbody>
                 {filtered.map((r) => (
-                  <tr key={r.id} className="row-click" onClick={() => setOpenId(r.id)}>
+                  <tr key={r.id} className="row-click" onClick={() => openReport(r.id)}>
                     <td className="mono">{r.code}</td>
                     <td>
                       <strong>{r.title}</strong>

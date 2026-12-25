@@ -476,7 +476,29 @@ export const reportSeries: DayPoint[] = Array.from({ length: 14 }, (_, i) => {
   return { label: weekday, count: base }
 })
 
-export function statusCounts(): Record<ReportStatus, number> {
+/**
+ * Live mode swaps the source arrays without touching the pages: the store binds
+ * the API payload here once per load, and every helper below reads through it.
+ */
+let liveSource: { members: Member[]; groups: Group[]; reports: Report[] } | null = null
+
+export function bindLiveData(source: { members: Member[]; groups: Group[]; reports: Report[] } | null) {
+  liveSource = source
+}
+
+export function liveMembers(): Member[] {
+  return liveSource?.members ?? members
+}
+
+export function liveGroups(): Group[] {
+  return liveSource?.groups ?? groups
+}
+
+export function liveReports(): Report[] {
+  return liveSource?.reports ?? reports
+}
+
+export function statusCounts(source: Report[] = liveReports()): Record<ReportStatus, number> {
   const counts: Record<ReportStatus, number> = {
     new: 0,
     pending: 0,
@@ -485,14 +507,14 @@ export function statusCounts(): Record<ReportStatus, number> {
     rejected: 0,
     archived: 0,
   }
-  for (const r of reports) counts[r.status] += 1
+  for (const r of source) counts[r.status] += 1
   return counts
 }
 
 export function memberById(id: string): Member | undefined {
-  return members.find((m) => m.id === id)
+  return liveMembers().find((m) => m.id === id)
 }
 
 export function groupById(id: string): Group | undefined {
-  return groups.find((g) => g.id === id)
+  return liveGroups().find((g) => g.id === id)
 }

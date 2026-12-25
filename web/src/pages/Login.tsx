@@ -13,7 +13,7 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     if (!/^09\d{9}$/.test(phone.trim())) {
@@ -24,8 +24,8 @@ export default function Login() {
       setError('رمز عبور باید حداقل ۶ کاراکتر باشد')
       return
     }
-    login(phone, password)
-    navigate('/')
+    const ok = await login(phone, password)
+    if (ok) navigate('/')
   }
 
   return (

@@ -51,3 +51,7 @@ web/tsconfig.tsbuildinfo
 
 # local deploy stage
 .zcode-site/
+
+# local env for the web panel (contains the API URL)
+web/.env.local
+web/.env

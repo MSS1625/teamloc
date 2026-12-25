@@ -20,7 +20,7 @@ const STATUS_COLORS: Record<ReportStatus, string> = {
 }
 
 export default function Dashboard() {
-  const { reports, members, activityFeed } = useApp()
+  const { reports, members, activityFeed, groups } = useApp()
   const [followId, setFollowId] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
 
@@ -30,7 +30,23 @@ export default function Dashboard() {
   const offline = members.filter((m) => m.status === 'offline')
   const openReports = reports.filter((r) => ['new', 'pending', 'in_progress'].includes(r.status))
   const critical = reports.filter((r) => r.priority === 'critical').length
-  const avgBattery = Math.round(members.reduce((s, m) => s + m.battery, 0) / members.length)
+  const avgBattery = Math.round(members.reduce((s, m) => s + m.battery, 0) / Math.max(1, members.length))
+  const located = members.filter((m) => m.lat || m.lastSeen)
+  const coverage = located.length ? Math.round((online.length / located.length) * 1000) / 10 : 0
+  const accurate = located.filter((m) => m.accuracy > 0 && m.accuracy <= 50).length
+  const dailySeries = useMemo(() => {
+    const dayMs = 24 * 60 * 60 * 1000
+    const buckets = Array.from({ length: 14 }, (_, i) => {
+      const date = new Date(Date.now() - (13 - i) * dayMs)
+      return { label: String(date.getDate()), count: 0 }
+    })
+    for (const report of reports) {
+      const age = Math.floor((Date.now() - new Date(report.createdAt).getTime()) / dayMs)
+      const index = 13 - age
+      if (index >= 0 && index < 14) buckets[index].count += 1
+    }
+    return buckets
+  }, [reports])
 
   const donutData = STATUS_ORDER.map((key) => ({ key, value: counts[key], color: STATUS_COLORS[key] })).filter(
     (d) => d.value > 0,
@@ -89,7 +105,7 @@ export default function Dashboard() {
             </span>
             <span className="stat__delta stat__delta--up">{faNum(0.6)}٪ بهبود</span>
           </div>
-          <strong className="stat__value">{faNum(96.4)}٪</strong>
+          <strong className="stat__value">{faNum(coverage)}٪</strong>
           <span className="stat__label">پوشش موقعیت</span>
           <div className="stat__spark">
             <Sparkline data={[88, 90, 91, 89, 92, 93, 92, 94, 95, 94, 96, 96.4]} color="#0891b2" />
@@ -131,7 +147,7 @@ export default function Dashboard() {
             onSelect={(id) => setSelected(id || null)}
             followId={followId}
             height={330}
-            zone={groupById('g-sales')?.zone}
+            zone={groups[0]?.zone}
             showControls={false}
           />
         </Card>
@@ -143,7 +159,7 @@ export default function Dashboard() {
 
       <div className="grid grid--three">
         <Card title="گزارش‌های ۱۴ روز گذشته" subtitle="تعداد گزارش‌های ثبت‌شده در هر روز" className="card--wide">
-          <BarChart data={Array.from({ length: 14 }, (_, i) => ({ label: ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'][i % 7], count: [6, 9, 7, 11, 8, 4, 3, 10, 12, 9, 14, 8, 5, 13][i] }))} />
+          <BarChart data={dailySeries} />
         </Card>
 
         <Card title="وضعیت اتصال" subtitle="تأخیر ارسال موقعیت (ثانیه)">
@@ -178,7 +194,7 @@ export default function Dashboard() {
                   <Avatar name={m.name} color={m.color} size={30} />
                   <div className="mini-list__text">
                     <strong>{m.name}</strong>
-                    <span>{m.device}</span>
+                    <span>{m.device || 'دستگاه ثبت نشده'}</span>
                   </div>
                   <span className={`battery-pill ${m.battery < 20 ? 'battery-pill--low' : ''}`}>{faNum(m.battery)}٪</span>
                 </li>
@@ -243,9 +259,8 @@ export default function Dashboard() {
               </tr>
             </thead>
             <tbody>
-              {['g-sales', 'g-support', 'g-marketing', 'g-logistics', 'g-maint', 'g-office'].map((gid) => {
-                const group = groupById(gid)
-                if (!group) return null
+              {groups.map((group) => {
+                const gid = group.id
                 const groupMembers = members.filter((m) => m.groupId === gid)
                 const groupOnline = groupMembers.filter((m) => m.status === 'online').length
                 const groupOpen = reports.filter((r) => r.groupId === gid && ['new', 'pending', 'in_progress'].includes(r.status)).length
@@ -304,19 +319,25 @@ export default function Dashboard() {
 
         <Card title="پوشش و دقت موقعیت" subtitle="درصد نمونههای قابل قبول">
           <div className="ring-row">
-            <Ring value={96.4} color="#0891b2" label={`${faNum(96.4)}٪`} />
+            <Ring value={coverage} color="#0891b2" label={`${faNum(coverage)}٪`} />
             <div>
               <strong>پوشش کلی</strong>
               <p className="text-muted">
-                از {faNum(8420)} نمونه موقعیت دریافتی امروز، {faNum(8116)} نمونه دارای دقت کمتر از ۵۰ متر بوده است.
+                از {faNum(located.length)} عضو دارای موقعیت، {faNum(online.length)} نفر هم‌اکنون آنلاین هستند.
               </p>
             </div>
           </div>
           <div className="ring-row">
-            <Ring value={88} color="#10b981" label={`${faNum(88)}٪`} />
+            <Ring
+              value={located.length ? Math.round((accurate / located.length) * 100) : 0}
+              color="#10b981"
+              label={`${faNum(located.length ? Math.round((accurate / located.length) * 100) : 0)}٪`}
+            />
             <div>
-              <strong>دقت بالای ۱۰ متر</strong>
-              <p className="text-muted">در محدوده شهری، ۸۸٪ نمونهها دقت بهتر از ۱۰ متر دارند.</p>
+              <strong>دقت قابل قبول</strong>
+              <p className="text-muted">
+                {faNum(accurate)} عضو دقت بهتر از ۵۰ متر دارند؛ بقیه نیازمند بررسی دستگاه هستند.
+              </p>
             </div>
           </div>
         </Card>
@@ -334,7 +355,7 @@ export default function Dashboard() {
               <div>
                 <strong>{m.name}</strong>
                 <span>
-                  {m.device} · باتری {faNum(m.battery)}٪
+                  {m.device || 'دستگاه ثبت نشده'} · باتری {faNum(m.battery)}٪
                 </span>
               </div>
               {followId === m.id && (
