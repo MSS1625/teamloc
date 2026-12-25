@@ -11,6 +11,7 @@ class LocationPointSerializer(serializers.Serializer):
     accuracy = serializers.FloatField(min_value=0, required=False, default=0)
     speed = serializers.FloatField(min_value=0, required=False, default=0)
     battery = serializers.IntegerField(min_value=0, max_value=100, required=False, default=0)
+    device = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
     recorded_at = serializers.DateTimeField()
     client_id = serializers.CharField(max_length=64)
 
@@ -45,5 +46,6 @@ class LatestPositionSerializer(serializers.ModelSerializer):
             "speed",
             "battery",
             "status",
+            "device",
             "recorded_at",
         ]

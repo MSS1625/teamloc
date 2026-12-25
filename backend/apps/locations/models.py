@@ -25,6 +25,7 @@ class LocationPoint(models.Model):
     speed = models.FloatField(default=0, help_text="کیلومتر بر ساعت")
     battery = models.PositiveSmallIntegerField(default=0)
     status = models.CharField(max_length=12, default="online")
+    device = models.CharField(max_length=80, blank=True, default="")
     recorded_at = models.DateTimeField(db_index=True, help_text="زمان ثبت روی دستگاه")
     received_at = models.DateTimeField(auto_now_add=True)
     client_id = models.CharField(max_length=64, help_text="شناسه یکتای هر نقطه روی دستگاه")
@@ -60,6 +61,7 @@ class CurrentPosition(models.Model):
     speed = models.FloatField(default=0)
     battery = models.PositiveSmallIntegerField(default=0)
     status = models.CharField(max_length=12, default="online")
+    device = models.CharField(max_length=80, blank=True, default="")
     recorded_at = models.DateTimeField(db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 

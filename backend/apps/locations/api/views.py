@@ -43,6 +43,7 @@ class LocationBatchView(APIView):
                 accuracy=int(p["accuracy"] or 0),
                 speed=p["speed"] or 0,
                 battery=p["battery"],
+                device=p.get("device", ""),
                 recorded_at=p["recorded_at"],
                 client_id=p["client_id"],
             )
@@ -66,6 +67,7 @@ class LocationBatchView(APIView):
                         "speed": point.speed,
                         "battery": point.battery,
                         "status": "online",
+                        "device": getattr(point, "device", ""),
                         "recorded_at": point.recorded_at,
                     },
                 )
